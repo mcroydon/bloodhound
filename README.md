@@ -1,6 +1,6 @@
 # bloodhound
 
-**Pure-Blood observability, distributed tracing, HDR latency percentiles, metrics, logs & alerting** (`Blood 0.0.28`, `0 unsafe`, `0` lint findings, MIT licensed) — a small, powerful Datadog-in-a-box built for [Bloodstack](https://bloodstack.org).
+**Pure-Blood observability, distributed tracing, HDR latency percentiles, metrics, logs & alerting** (`Blood 0.0.30`, `0 unsafe`, `0` lint findings, MIT licensed) — a small, powerful Datadog-in-a-box built for [Bloodstack](https://bloodstack.org).
 
 Replaces Prometheus + Grafana + Tempo + Loki + Alertmanager with a **single native binary** backed by pure-Blood SQLite 3 (`bsqlite`), statically-linked **AWS-LC TLS 1.3 & Ed25519 Peer mTLS**, multiplexed **HTTP/2 (`h2`/`h2c`)**, **`b4` (`4+2` RS) cold snapshot archiving**, an embedded **`blood-web` dashboard**, and a live **`--top` TUI**.
 

@@ -334,7 +334,7 @@ pub fn https_exchange_raw_bytes(
 
     let shared_roots = std.sync.Shared.new(move roots)
     let conn_res: Result<tls.Conn, tls.Error> = try {
-        .Ok(tls.Tls.open_client(tls.ServerName.Dns { name: sni }, shared_roots, [], [], seed, now_ts)?)
+        .Ok(tls.Tls.open_client(tls.ServerName.Dns { name: sni }, shared_roots, [], [], [], seed, now_ts)?)
     } catch { e => .Err(e) }
     std.sync.Shared.release(move shared_roots)
     let .Ok(conn) = move conn_res else {
@@ -495,7 +495,7 @@ pub fn https_exchange_raw_bytes(
 /// (when `peer_ca`+`peer_cert`+`peer_key` are configured) or HTTPS/HTTP, returning a fleet JSON rollup.
 pub fn query_federation_json(
     cfg: bhconfig.Config,
-) -> str needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> str needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     let mtls_active = !cfg.peer_ca.is_empty() && !cfg.peer_cert.is_empty() && !cfg.peer_key.is_empty()
     let out = std.bytes.Bytes.new()
     out.push_str("{\"mtls\":${mtls_active},\"peers\":[")

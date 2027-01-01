@@ -915,7 +915,7 @@ def main():
         assert st_rlog == 200 and "127.0.0.1" not in rlog_body and "topsecret" not in rlog_body and "[redacted]" in rlog_body, rlog_body
         print("[PASS] 17/17 Public --redact + --readonly-ui + dedicated --ingest-listen defense-in-depth verified")
 
-        print("Summary: 17/17 Bloodhound v0.1.7 E2E observability probes passed!")
+        print("Summary: 17/17 Bloodhound v0.1.8 E2E observability probes passed!")
     finally:
         for p in procs:
             stop_proc(p)

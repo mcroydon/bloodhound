@@ -70,7 +70,7 @@ pub fn TopState.apply_health_json(mut st: TopState, json_text: str) {
 }
 
 priv fn poll_health(mut st: TopState, host: str, port: u16) needs {
-    std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto
+    std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc
 } {
     let resp = bhserver.http_request("GET", "http://${host}:${port}/health", "")
     if resp.ok {

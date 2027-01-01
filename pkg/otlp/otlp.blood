@@ -1,7 +1,7 @@
 /// Pure sans-I/O OTLP/HTTP JSON (traces, metrics, logs), Prometheus 0.0.4, and NDJSON parsers.
 namespace otlp
 
-pub const BLOODHOUND_VERSION: str = "0.1.7"
+pub const BLOODHOUND_VERSION: str = "0.1.8"
 
 pub struct Span {
     pub trace_id: str

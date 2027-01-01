@@ -128,7 +128,7 @@ pub fn http_exchange_raw_bytes(
     body: [u8],
     ca_path: str,
     sni_override: str,
-) -> RawHttpResp needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> RawHttpResp needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     let .Some(u) = parse_url(url) else {
         return RawHttpResp { ok: false, status: 0i64, body: [], error: "unsupported URL (expected http:// or https://)" }
     }
@@ -249,7 +249,7 @@ pub fn http_exchange_raw(
     body: [u8],
     ca_path: str,
     sni_override: str,
-) -> SimpleHttpResp needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> SimpleHttpResp needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     let raw = http_exchange_raw_bytes(method, url, extra_headers, body, ca_path, sni_override)
     SimpleHttpResp {
         ok: raw.ok,
@@ -264,7 +264,7 @@ pub fn http_request(
     method: str,
     url: str,
     body: str,
-) -> SimpleHttpResp needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> SimpleHttpResp needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     let bb = std.bytes.of_str(body)
     let hdr = if !body.is_empty() { "Content-Type: application/json\r\n" } else { "" }
     http_exchange_raw(method, url, hdr, bb, "", "")

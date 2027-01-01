@@ -112,7 +112,7 @@ pub fn upload_b4_snapshot(
     cfg: bhconfig.Config,
     mut store: bhstore.Store,
     now_ms: i64,
-) -> SnapshotUploadResult needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> SnapshotUploadResult needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     if cfg.b4_endpoint.is_empty() || cfg.b4_bucket.is_empty() {
         return SnapshotUploadResult { ok: false, key: "", blake3_hex: "", bytes: 0u64, error: "b4 endpoint/bucket not configured" }
     }
@@ -203,7 +203,7 @@ pub struct SnapshotRestoreResult {
 pub fn restore_b4_snapshot(
     cfg: bhconfig.Config,
     key_override: str,
-) -> SnapshotRestoreResult needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> SnapshotRestoreResult needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     if cfg.b4_endpoint.is_empty() || cfg.b4_bucket.is_empty() {
         return SnapshotRestoreResult { ok: false, key: "", blake3_hex: "", bytes: 0u64, dest_path: "", error: "b4 endpoint and bucket are required" }
     }

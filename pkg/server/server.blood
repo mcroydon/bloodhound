@@ -353,7 +353,7 @@ priv fn handle_request(
     mut store: bhstore.Store,
     trackers: [alert.Tracker],
     now_ms: i64,
-) -> HttpReply needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> HttpReply needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     if req.method == "ERR_TOO_LARGE" {
         return HttpReply { status: "413 Payload Too Large", content_type: "application/json", body: "{\"error\":\"payload too large\"}" }
     }
@@ -558,7 +558,7 @@ priv fn dispatch_webhook(
     ca_file: str,
     sni: str,
     ev: alert.Event,
-) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     if url.is_empty() { return }
     let payload = "{\"source\":\"bloodhound\",\"version\":\"${otlp.BLOODHOUND_VERSION}\",\"ts_ms\":${ev.ts_ms},\"name\":\"${otlp.json_escape(ev.name)}\",\"kind\":\"${otlp.json_escape(ev.kind)}\",\"state\":\"${otlp.json_escape(ev.state)}\",\"summary\":\"${otlp.json_escape(ev.summary)}\",\"detail\":\"${otlp.json_escape(ev.detail)}\"}"
     let _ = http_exchange_raw("POST", url, "Content-Type: application/json\r\n", std.bytes.of_str(payload), ca_file, sni)
@@ -572,7 +572,7 @@ priv fn apply_monitor_result(
     resp: SimpleHttpResp,
     lat: i64,
     now_ms: i64,
-) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     if idx >= cfg.monitors.len() { return }
     let m = cfg.monitors[idx]
     let ca_file = if !cfg.ca_cert.is_empty() { cfg.ca_cert } else { cfg.peer_ca }
@@ -621,7 +621,7 @@ priv fn start_outbound_http(
     now_ms: i64,
     mut poller: std.sys.Poller,
     mut out_jobs: Vec<OutboundJob>,
-) -> Option<str> needs { std.sys.Clock, std.sys.Dns, std.sys.Net, std.sys.Poll } {
+) -> Option<str> needs { std.sys.Clock, std.sys.Dns, std.sys.Net, std.sys.Poll, std.os.Libc } {
     let free_i: Option<u64> = for i in 0u64..MAX_OUTBOUND {
         if !out_jobs[i].active { break .Some(i) }
     } else { .None }
@@ -670,7 +670,7 @@ priv fn finish_outbound_job(
     mut job: OutboundJob,
     err_override: str,
     now_ms: i64,
-) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     if !job.active { return }
     let rfd = job.raw_fd
     let _ = try { std.sys.Poll.deregister(mut poller, rfd)?; true } catch { std.sys.IoError { .. } => false }
@@ -707,7 +707,7 @@ priv fn run_background_jobs(
     last_prune_ms: i64,
     last_snap_ms: i64,
     now_ms: i64,
-) -> (i64, i64) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> (i64, i64) needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     let ca_file = if !cfg.ca_cert.is_empty() { cfg.ca_cert } else { cfg.peer_ca }
     let empty: [u8; 0] = []
 
@@ -807,7 +807,7 @@ priv fn run_background_jobs(
     (next_prune_ms, next_snap_ms)
 }
 
-priv fn write_all_fd(raw_fd: i32, data: [u8]) -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll } {
+priv fn write_all_fd(raw_fd: i32, data: [u8]) -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.os.Libc } {
     if data.is_empty() { return true }
     let buf = std.bytes.Bytes.from_vec(vec_from_slice(data))
     let off = 0u64
@@ -845,7 +845,7 @@ priv fn write_all_fd(raw_fd: i32, data: [u8]) -> bool needs { std.sys.Clock, std
     ok
 }
 
-priv fn send_slot_bytes(mut slot: ClientSlot, mut tslot: TlsSlot, plain: [u8]) -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, tls.Tls } {
+priv fn send_slot_bytes(mut slot: ClientSlot, mut tslot: TlsSlot, plain: [u8]) -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, tls.Tls, std.os.Libc } {
     if !slot.is_tls {
         return write_all_fd(slot.raw_fd, plain)
     }
@@ -884,7 +884,7 @@ priv fn h2_status_of(status: str) -> str {
     if b.len() >= 3u64 { std.text.from_utf8_lossy(b[0u64..3u64]) } else { "200" }
 }
 
-priv fn open_h2(mut slot: ClientSlot, mut tslot: TlsSlot) -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Random, tls.Tls } {
+priv fn open_h2(mut slot: ClientSlot, mut tslot: TlsSlot) -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Random, tls.Tls, std.os.Libc } {
     let key = try { std.crypto.SipKey.random()? } catch {
         std.os.Errno { .. } => std.crypto.SipKey.from_bytes([0u8; 16])
     }
@@ -916,7 +916,7 @@ priv fn process_h2(
     mut store: bhstore.Store,
     trackers: [alert.Tracker],
     now_ms: i64,
-) -> bool needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto } {
+) -> bool needs { std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc } {
     let conn = match std.mem.replace(mut slot.h2, .None) {
         .Some(c) => move c
         .None => return true
@@ -997,7 +997,7 @@ priv fn process_h2(
 
 /// Runs the `bloodhound` observability server until terminated.
 pub fn run(cfg: bhconfig.Config) -> u8 needs {
-    std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.Stdio, std.sys.TlsRoots, tls.Tls, crypto.Crypto
+    std.sys.Clock, std.sys.Dns, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Random, std.sys.Stdio, std.sys.TlsRoots, tls.Tls, crypto.Crypto, std.os.Libc
 } {
     let .Some(addr) = parse_bind(cfg.listen) else {
         std.sys.Stdio.eprintln("bloodhound: invalid listen address: ${cfg.listen}")
