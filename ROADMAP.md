@@ -48,6 +48,33 @@
 - [ ] **1. Rich trace/log search & generalized metric/P99 alerting:** Filter traces by `service`, `status=error`, `min_duration_ms`, and attributes; alert on any scraped metric or P99 threshold with Slack/Discord/email webhook templates
 - [ ] **2. Built-in host/process metrics (`--host-metrics`):** Collect CPU, RAM, load, disk, and open FDs from `/proc` (Linux) and `sysctl` (macOS) without running `node_exporter`
 - [ ] **3. Downsampled rollups (`1m` / `1h` SQLite buckets):** Keep 30+ days of compact dashboard history alongside short raw-row retention
-- [ ] PromQL range-query subset (`rate()`, `histogram_quantile()`, label matchers)
 - [ ] Native Blood-to-Wasm (`wasm32`) zero-JS dashboard island replacing the embedded client script
-- [ ] Multi-region `bloodhound` fleet alert correlation & PagerDuty/Slack native webhook templates
+- [ ] Multi-region `bloodhound` fleet alert correlation (notification templates now tracked under P6 below)
+
+## Prometheus / Grafana Parity Backlog
+Today `bloodhound` is Datadog-shaped (APM first). These items make it Prometheus-shaped too: a label-based data model, PromQL, and open HTTP APIs that other tools plug into. For the dashboard layer, the plan is to become a first-class data source for [`bloodana`](https://github.com/grotadmorv/bloodana) (Grafana rebuilt in Blood, MIT) and stock Grafana rather than rebuild Grafana here.
+
+**Quick wins (small, independent):**
+- [ ] **Scrape health metrics & target labels:** attach `job` and `instance` to every scraped sample; record synthetic `up`, `scrape_duration_seconds`, `scrape_samples_scraped` per target
+- [ ] **`/targets` status page & API:** per-target state, last scrape time, duration, last error (like Prometheus `Status → Targets`)
+- [ ] **`/federate?match[]=`:** re-expose stored series in Prometheus text format so a real Prometheus can scrape `bloodhound`
+- [ ] **Alert events as chart annotations:** overlay `alert_events` (and later deploy markers) on time-series charts
+- [ ] **Shareable URL state:** encode time range, service, and metric selection in the query string
+
+**Core (ordered; each builds on the one before):**
+- [ ] **P1. Series-identity storage model:** a `series` table (metric name + sorted label set → series id), a label → series postings index, and samples keyed by series id instead of one row per sample with `labels_json`. Foundation for PromQL, label APIs, and cardinality stats; Gorilla delta-of-delta/XOR chunk compression can follow
+- [ ] **P2. Prometheus HTTP query API:** `/api/v1/query`, `/api/v1/query_range`, `/api/v1/series`, `/api/v1/labels`, `/api/v1/label/<name>/values`, `/api/v1/metadata`, `/api/v1/status/buildinfo`, so `bloodana` and Grafana can add `bloodhound` as a Prometheus data source
+- [ ] **P3. PromQL engine (pure `caps: []` package):** instant and range selectors with `=`/`!=`/`=~`/`!~` matchers, 5-minute staleness lookback, `rate`/`irate`/`increase` with counter-reset handling, `sum`/`avg`/`min`/`max`/`count`/`topk` with `by`/`without`, binary operators with `on`/`ignoring`/`group_left`, `histogram_quantile`, and `offset`. Subqueries and `@` later
+- [ ] **P4. Scrape fidelity:** `relabel_configs` and `metric_relabel_configs` (keep/drop/replace/labelmap), `honor_labels`, scrape timeout, sample and label limits, staleness markers when series disappear, OpenMetrics parsing, classic-histogram grouping (`_bucket`/`_sum`/`_count`), and exemplars (linking a metric point to a `trace_id`)
+- [ ] **P5. Service discovery:** `static_configs`, `file_sd_configs` (watched JSON/TOML files), DNS SRV/A, and HTTP SD. `bloodmist`'s `cluster-up.sh` can then write a targets file instead of hard-coding scrape blocks. Kubernetes SD out of scope
+- [ ] **P6. Prometheus-style rules:** rule groups with an evaluation interval; recording rules; alerting rules written in PromQL with `for`, `keep_firing_for`, and templated labels/annotations (`$labels`, `$value`). Supersedes the fixed alert kinds and the generalized-alerting half of item 1
+- [ ] **P7. Alertmanager-style routing:** label-based routing tree, `group_by`/`group_wait`/`group_interval`/`repeat_interval`, silences, inhibition rules, and receivers (webhook, Slack, Discord, email, PagerDuty). Also accept Alertmanager API v2 `POST /api/v2/alerts` so external rule engines (including `bloodana`) can route through `bloodhound`
+- [ ] **P8. Remote write/read:** Prometheus Remote Write 1.0 receiver (protobuf + snappy; snappy as a new pure-Blood package) and remote read; OTLP metric → Prometheus name translation (dots → underscores, unit and `_total` suffixes)
+- [ ] **P9. TSDB lifecycle & cardinality:** retention by size as well as age, a cardinality guard on ingest, and `/api/v1/status/tsdb` (top series by metric and by label). Builds on item 3's rollups
+- [ ] **P10. `promtool`-style CLI:** `bloodhound check config|rules`, `bloodhound query '<promql>'`, and rule unit tests
+
+**Grafana-shaped (data source first, own UI second):**
+- [ ] **G1. Loki- and Tempo-compatible read APIs:** `/loki/api/v1/query_range`, `/labels`, `/label/<name>/values` with a LogQL subset over the `logs` table, and trace-by-id plus search endpoints in Tempo's format, so `bloodana`/Grafana logs and trace panels work against `bloodhound`
+- [ ] **G2. Dashboards as code in the built-in UI:** TOML/JSON dashboards (panel = PromQL query + visualization) provisioned from files, template variables populated from `label_values()`, and an Explore view for ad-hoc PromQL, logs, and traces
+- [ ] **G3. Metrics → traces → logs correlation:** jump from an exemplar on a chart to its trace waterfall, then to logs with the same `trace_id`
+- [ ] **G4. More panel types:** stat, gauge, table, bar, and latency heatmaps from the existing HDR histograms; units and threshold coloring
